@@ -2,6 +2,41 @@
 
 [English](README.md) | [简体中文](README_zh.md)
 
+## Node interfaces and wiring
+
+Translate a Tool request for gripper opening into a controller goal. Wire the controller’s feedback and result back to the policy so the caller receives completion.
+
+| Entry point | Inputs | Outputs | Typical upstream | Typical downstream |
+| --- | --- | --- | --- | --- |
+| `gripper-action-policy` | `tick`, `tool_in`, `gripper_feedback`, `gripper_result` | `tool_out`, `gripper_goal`, `gripper_cancel` | gateway / controller | gateway / controller |
+
+Declared commands · [pyproject.toml](pyproject.toml) (`gripper-action-policy`)
+
+Port definitions · [action_endpoint.py](src/gripper_action_policy_node/action_endpoint.py) · [runner.py](src/gripper_action_policy_node/runner.py)
+
+[Integration example in the FR3 fake-robot Skill](https://github.com/PhyAgentOS/adapter-franka-fr3/blob/764d8c71a597da6b7a695d7ccce03359ebffc985/examples/03_workflows/paos_move_arm_by_ee/skill/profiles/franka_fake/dataflow.yaml)
+
+### Endpoints and Tool bindings
+
+The provider announces its descriptor over `tool_out` and receives Gateway messages on `tool_in`. Public Tool IDs come from `tools.specs` in the deployment profile.
+
+| Endpoint | Operation | Semantics | What it does |
+| --- | --- | --- | --- |
+| `gripper.controller` | `set_opening` | Action | Set the parallel-jaw opening through its controller. |
+
+Descriptor and registration · [action_endpoint.py](src/gripper_action_policy_node/action_endpoint.py) · [endpoint_lease.py](src/gripper_action_policy_node/endpoint_lease.py) · [runner.py](src/gripper_action_policy_node/runner.py)
+
+| Tool ID in the example profile | Endpoint / operation | Binding source |
+| --- | --- | --- |
+| `gripper.set_opening` | `gripper.controller / set_opening` | [adapter-franka-fr3 / gateway.yaml](https://github.com/PhyAgentOS/adapter-franka-fr3/blob/764d8c71a597da6b7a695d7ccce03359ebffc985/examples/03_workflows/paos_move_arm_by_ee/skill/profiles/franka_fake/gateway.yaml) |
+
+### Version lines
+
+| Branch | Runtime family | Source for this line |
+| --- | --- | --- |
+| `master` | Forge 2.x | [pyproject.toml](pyproject.toml) · [interface](src/gripper_action_policy_node/action_endpoint.py) |
+| `stable/1.x` | Forge 1.x | [pyproject.toml](https://github.com/PhyAgentOS/operator-gripper-action-policy/blob/e15e89cb2c03c9e03aade4b79caed307899a68c8/pyproject.toml) · [interface](https://github.com/PhyAgentOS/operator-gripper-action-policy/blob/e15e89cb2c03c9e03aade4b79caed307899a68c8/src/gripper_action_policy_node/action_endpoint.py) |
+
 ## BREAKING CHANGE: Forge 2.x / Dora 1.x migration
 
 This migration from Forge 1.x / Dora 0.4.x requires coordinated deployment. Align the Forge packages, Dora CLI/coordinator/daemon, this node and its peer nodes before connecting a dataflow; replacing only one node in a Forge 1.x deployment is unsupported. Rebuild and redeploy executable artifacts with the matching environment. Keep `stable/1.x` for deployments that still use the previous stack.
